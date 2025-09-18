@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+    <title>Admin Panel - RaFim-Store</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #4a69bd; --primary-light: #6a89cc; --secondary-color: #8395a7;
+            --success-color: #2ecc71; --danger-color: #e74c3c; --warning-color: #f39c12;
+            --info-color: #3498db; --bg-color: #f5f6fa; --card-bg-color: #ffffff;
+            --text-color: #576574; --heading-color: #222f3e; --border-color: #e8eaf0;
+            --font-family: 'Poppins', sans-serif; --soft-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+            --header-height: 60px; --bottom-nav-height: 65px;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { font-size: 16px; }
+        body { font-family: var(--font-family); background-color: var(--bg-color); color: var(--text-color); line-height: 1.6; }
+        .hidden { display: none !important; }
+        #loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(255, 255, 255, 0.8); backdrop-filter: blur(5px); z-index: 9999; display: flex; align-items: center; justify-content: center; }
+        .spinner { width: 50px; height: 50px; border: 5px solid var(--border-color); border-top-color: var(--primary-color); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        #login-section { display: flex; align-items: center; justify-content: center; height: 100vh; background: linear-gradient(135deg, var(--primary-color), var(--primary-light)); padding: 1rem; }
+        .login-card { background: var(--card-bg-color); padding: 2rem 2.5rem; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center; }
+        .login-card h1 { font-size: 1.8rem; font-weight: 700; color: var(--heading-color); margin-bottom: 0.5rem; }
+        .login-card p { color: var(--secondary-color); margin-bottom: 2.5rem; }
+        .login-card .toggle-link { display: block; margin-top: 1.5rem; color: var(--primary-color); font-weight: 500; cursor: pointer; }
+        #login-error, #setup-error { color: var(--danger-color); margin-bottom: 1rem; font-weight: 500; }
+        #admin-layout { display: flex; flex-direction: column; height: 100vh; }
+        .mobile-header { height: var(--header-height); background-color: var(--card-bg-color); box-shadow: var(--soft-shadow); display: flex; align-items: center; justify-content: space-between; padding: 0 1rem; position: fixed; top: 0; left: 0; right: 0; z-index: 1000; }
+        .mobile-header h1 { font-size: 1.25rem; font-weight: 600; color: var(--heading-color); position: absolute; left: 50%; transform: translateX(-50%); }
+        .header-action-btn, .header-menu-btn { background: none; border: none; font-size: 1.3rem; cursor: pointer; color: var(--primary-color); padding: 5px; }
+        .main-content { flex-grow: 1; padding: 1rem; padding-top: calc(var(--header-height) + 1rem); padding-bottom: calc(var(--bottom-nav-height) + 1.5rem); overflow-y: auto; }
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: var(--bottom-nav-height); background-color: var(--card-bg-color); display: flex; justify-content: space-around; box-shadow: 0 -5px 20px rgba(0,0,0,0.07); z-index: 1000; }
+        .nav-button { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; color: var(--secondary-color); text-decoration: none; font-size: 0.7rem; font-weight: 500; padding: 0.5rem 0; transition: color 0.2s ease-in-out; position: relative; }
+        .nav-button i { font-size: 1.4rem; margin-bottom: 5px; }
+        .nav-button.active { color: var(--primary-color); font-weight: 600; }
+        .nav-button.active::before { content: ''; position: absolute; top: 0; width: 30px; height: 3px; background-color: var(--primary-color); border-radius: 0 0 3px 3px; }
+        .btn { padding: 0.6rem 1.2rem; font-size: 0.9rem; border-radius: 10px; cursor: pointer; border: none; font-weight: 600; transition: all 0.2s ease; text-align: center; }
+        .btn:disabled { cursor: not-allowed; opacity: 0.65; }
+        .btn-primary { background-color: var(--primary-color); color: #fff; }
+        .btn-danger { background-color: var(--danger-color); color: #fff; }
+        .btn-secondary { background-color: var(--secondary-color); color: #fff; }
+        .btn-info { background-color: var(--info-color); color: #fff; }
+        .btn-warning { background-color: var(--warning-color); color: #fff; }
+        .btn-success { background-color: var(--success-color); color: #fff; }
+        .feed-container { display: flex; flex-direction: column; gap: 1rem; }
+        .feed-card { background: var(--card-bg-color); border-radius: 15px; box-shadow: var(--soft-shadow); padding: 1rem 1.2rem; display: flex; flex-direction: column; gap: 0.8rem; border-left: 5px solid transparent; }
+        .feed-card.unread, .feed-card.new-order { border-left-color: var(--info-color); }
+        .feed-card-header { display: flex; justify-content: space-between; align-items: flex-start; }
+        .feed-card-header h3 { font-size: 1.1rem; font-weight: 600; color: var(--heading-color); }
+        .feed-card-body .detail-item { font-size: 0.9rem; }
+        .feed-card-footer {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+        }
+        .empty-state { text-align: center; padding: 4rem 1rem; color: var(--secondary-color); }
+        .empty-state i { font-size: 4rem; display: block; margin-bottom: 1rem; color: var(--border-color); }
+        .form-group { margin-bottom: 1.5rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 600; }
+        .form-control { width: 100%; padding: 0.8rem; font-size: 1rem; border: 2px solid var(--border-color); background-color: var(--bg-color); border-radius: 10px; }
+        textarea.form-control { resize: vertical; min-height: 120px; }
+        .search-card { background: var(--card-bg-color); padding: 1rem; border-radius: 15px; box-shadow: var(--soft-shadow); margin-bottom: 1rem; }
+        .dashboard-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+        .stat-cards-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .stat-card { background: var(--card-bg-color); padding: 1.2rem; border-radius: 15px; box-shadow: var(--soft-shadow); display: flex; align-items: center; gap: 1rem; transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out; cursor: pointer; }
+        .stat-card:hover { transform: translateY(-5px); box-shadow: 0 8px 25px rgba(0,0,0,0.1); }
+        .stat-card .icon-bg { font-size: 1.5rem; width: 45px; height: 45px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #fff; }
+        .stat-card h3 { font-weight: 500; font-size: 0.85rem; }
+        .stat-card .stat-number { font-size: 1.8rem; font-weight: 700; color: var(--heading-color); }
+        #stat-card-products .icon-bg { background-color: var(--info-color); }
+        #stat-card-users .icon-bg { background-color: #9b59b6; }
+        #stat-card-unread-chats .icon-bg { background-color: var(--info-color); }
+        #stat-card-unread-messages .icon-bg { background-color: var(--secondary-color); }
+        #stat-card-total-orders .icon-bg { background-color: var(--primary-light); }
+        #stat-card-pending-orders .icon-bg { background-color: var(--warning-color); }
+        #stat-card-processing-orders .icon-bg { background-color: var(--info-color); }
+        #stat-card-shipped-orders .icon-bg { background-color: var(--primary-color); }
+        #stat-card-delivered-orders .icon-bg { background-color: var(--success-color); }
+        #stat-card-cancelled-orders .icon-bg { background-color: var(--danger-color); }
+        #stat-card-out-of-stock .icon-bg { background-color: var(--danger-color); }
+        #stat-card-admins .icon-bg { background-color: var(--heading-color); }
+        .chart-card { background: var(--card-bg-color); padding: 1.5rem; border-radius: 15px; box-shadow: var(--soft-shadow); }
+        .chart-card h2 { font-size: 1.2rem; font-weight: 600; margin-bottom: 1.5rem; }
+        .product-card-body { display: flex; gap: 1rem; align-items: center; }
+        .product-card-body img { width: 70px; height: 70px; object-fit: cover; border-radius: 12px; }
+        .product-card-selection { display: flex; align-items: center; gap: 1rem; }
+        .product-card-selection input[type="checkbox"] { width: 20px; height: 20px; }
+        .status-tag { padding: 0.25rem 0.8rem; border-radius: 20px; font-size: 0.8rem; font-weight: 600; color: #fff; }
+        .message-content { background-color: var(--bg-color); padding: 1rem; border-radius: 10px; }
+        #bulk-action-bar { position: fixed; bottom: var(--bottom-nav-height); left: 0; right: 0; background-color: var(--heading-color); color: white; padding: 1rem; display: flex; justify-content: space-between; align-items: center; transform: translateY(100%); transition: transform 0.3s ease-in-out; z-index: 999; }
+        #bulk-action-bar.show { transform: translateY(0); }
+        .modal { position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); display: flex; align-items: flex-end; justify-content: center; opacity: 0; visibility: hidden; }
+        .modal.show { opacity: 1; visibility: visible; }
+        .modal-content { background-color: var(--card-bg-color); padding: 1.5rem; border-radius: 20px 20px 0 0; width: 100%; position: relative; transform: translateY(100%); transition: transform 0.4s ease; max-height: 90vh; overflow-y: auto; }
+        .modal.show .modal-content { transform: translateY(0); }
+        .modal-close { position: absolute; top: 1rem; right: 1rem; font-size: 1.8rem; cursor: pointer; }
+        .modal-header { font-size: 1.5rem; margin-bottom: 1.5rem; font-weight: 600; text-align: center; }
+        #confirm-modal { align-items: center; }
+        #confirm-modal .modal-content { border-radius: 20px; max-width: 320px; text-align: center; }
+        #confirm-modal-actions { display: flex; justify-content: center; gap: 1rem; }
+        #order-details-modal ul, #user-details-modal ul { list-style: none; padding: 0; }
+        #order-details-modal li, #user-details-modal li { display: flex; justify-content: space-between; padding: 0.75rem 0; border-bottom: 1px solid var(--border-color); }
+        #user-details-modal li strong { text-align: right; }
+        #page-chat { height: 100%; display: flex; flex-direction: column; gap: 1rem; }
+        .chat-list-container { flex-grow: 1; display: flex; flex-direction: column; gap: 0.75rem; }
+        .chat-list-item { background: var(--card-bg-color); border-radius: 15px; box-shadow: var(--soft-shadow); display: flex; padding: 1rem; cursor: pointer; align-items: center; position: relative; }
+        .chat-avatar { width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; flex-shrink: 0; margin-right: 1rem; }
+        .chat-info { flex-grow: 1; overflow: hidden; }
+        .chat-info strong { display: block; font-weight: 600; color: var(--heading-color); }
+        .chat-info p { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; font-size: 0.9rem; }
+        .chat-timestamp { font-size: 0.75rem; color: var(--secondary-color); flex-shrink: 0; }
+        .chat-unread-badge { background-color: var(--danger-color); color: white; border-radius: 50%; width: 22px; height: 22px; font-size: 0.75rem; display: flex; align-items: center; justify-content: center; margin-left: 1rem; }
+        .chat-window { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: var(--bg-color); z-index: 1500; display: flex; flex-direction: column; transform: translateX(100%); transition: transform 0.3s ease-in-out; }
+        .chat-window.show { transform: translateX(0); }
+        .chat-window-header { height: var(--header-height); background: var(--card-bg-color); display: flex; align-items: center; padding: 0 1rem; box-shadow: var(--soft-shadow); }
+        .chat-window-header .back-btn { background: none; border: none; font-size: 1.3rem; color: var(--primary-color); margin-right: 1rem; }
+        .chat-window-messages { flex-grow: 1; padding: 1rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.25rem; }
+        .chat-message-wrapper { display: flex; flex-direction: column; }
+        .chat-message { max-width: 80%; padding: 0.75rem 1.2rem; border-radius: 20px; line-height: 1.5; }
+        .chat-message-wrapper.admin { align-items: flex-end; }
+        .chat-message-wrapper.user { align-items: flex-start; }
+        .chat-message.admin { background: var(--primary-color); color: #fff; border-bottom-right-radius: 5px; }
+        .chat-message.user { background: var(--card-bg-color); color: var(--text-color); border-bottom-left-radius: 5px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .chat-message-time { font-size: 0.7rem; color: var(--secondary-color); margin: 0.25rem 0.75rem 0.75rem; }
+        .chat-reply-form { display: flex; padding: 0.75rem; border-top: 1px solid var(--border-color); background: var(--card-bg-color); }
+        .chat-reply-input { flex-grow: 1; border: none; padding: 0.8rem 1rem; font-size: 1rem; background: var(--bg-color); border-radius: 25px; }
+        #chat-reply-btn { background: var(--primary-color); color: #fff; border: none; border-radius: 50%; width: 48px; height: 48px; margin-left: 0.5rem; }
+        #toast-container { position: fixed; top: 10px; left: 1rem; right: 1rem; z-index: 2100; }
+        .toast { background-color: var(--heading-color); color: #fff; padding: 1rem; border-radius: 12px; margin-top: 0.5rem; box-shadow: var(--soft-shadow); opacity: 0; transform: translateY(-100%); transition: all 0.4s ease; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.success { background-color: var(--success-color); }
+        .toast.error { background-color: var(--danger-color); }
+        .sidenav-left { height: 100%; width: 280px; position: fixed; z-index: 3000; top: 0; left: -280px; background-color: var(--card-bg-color); overflow-x: hidden; transition: left 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94); box-shadow: 5px 0 25px rgba(0,0,0,0.1); display: flex; flex-direction: column; }
+        .sidenav-left.open { left: 0; }
+        .sidenav-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); z-index: 2999; opacity: 0; visibility: hidden; transition: opacity 0.4s ease; }
+        .sidenav-overlay.show { opacity: 1; visibility: visible; }
+        .sidenav-header { padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .sidenav-logo { font-size: 1.3rem; font-weight: 700; color: var(--primary-color); }
+        .sidenav-close-btn { font-size: 1.8rem; color: var(--secondary-color); cursor: pointer; }
+        .sidenav-links { padding: 1rem 0; flex-grow: 1; }
+        .sidenav-links a { padding: 0.9rem 1.5rem; text-decoration: none; font-size: 1.1rem; font-weight: 500; color: var(--heading-color); display: flex; align-items: center; gap: 1rem; }
+        .filter-bar { display: flex; overflow-x: auto; background: var(--card-bg-color); padding: 0.5rem; border-radius: 12px; margin-bottom: 1rem; gap: 0.5rem; -ms-overflow-style: none; scrollbar-width: none; }
+        .filter-bar::-webkit-scrollbar { display: none; }
+        .filter-btn { background: transparent; border: none; padding: 0.6rem 1rem; font-size: 0.9rem; font-weight: 500; color: var(--secondary-color); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; flex-shrink: 0; }
+        .filter-btn.active { background-color: var(--primary-color); color: #fff; font-weight: 600; }
+        .page-header { background: var(--card-bg-color); padding: 1rem; border-radius: 15px; box-shadow: var(--soft-shadow); margin-bottom: 1rem; text-align: center; }
+        .page-header h2 { font-size: 1.2rem; font-weight: 600; margin: 0; }
+        #dashboard-search-results { display: flex; flex-direction: column; gap: 0.75rem; }
+        .search-result-card { background: var(--card-bg-color); border-radius: 15px; box-shadow: var(--soft-shadow); padding: 1rem 1.2rem; cursor: pointer; }
+        .search-result-card:hover { background-color: #f0f3f8; }
+        .search-result-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+        .search-result-header strong { font-size: 1rem; color: var(--heading-color); }
+        .search-result-type { font-size: 0.8rem; font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 8px; color: #fff; }
+        .search-result-details { font-size: 0.9rem; color: var(--secondary-color); }
+        .btn-delete-chat { position: absolute; top: 0.5rem; right: 0.5rem; color: var(--danger-color); background: none; border: none; font-size: 1.1rem; cursor: pointer; padding: 5px; z-index: 2; }
+        .admin-profile-card { padding: 1.5rem; text-align: center; border-bottom: 1px solid var(--border-color); }
+        .admin-profile-card img { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; margin-bottom: 1rem; border: 4px solid var(--primary-color); }
+        .admin-profile-card h4 { font-size: 1.1rem; color: var(--heading-color); font-weight: 600; }
+        .admin-profile-card p { font-size: 0.85rem; color: var(--secondary-color); }
+        .modal-header-actions { display: flex; justify-content: center; margin-top: 1.5rem; }
+    </style>
+</head>
+<body>
+    <div id="loading-overlay" class="hidden"><div class="spinner"></div></div>
+    
+    <div id="login-section">
+        <div id="login-view">
+            <div class="login-card">
+                <h1>Admin Login</h1><p>Please sign in to continue</p>
+                <form id="login-form">
+                    <div id="login-error" class="hidden"></div>
+                    <div class="form-group" style="text-align: left;"><label for="login-email">Email</label><input type="email" id="login-email" class="form-control" placeholder="admin@example.com" required></div>
+                    <div class="form-group" style="text-align: left;"><label for="login-password">Password</label><input type="password" id="login-password" class="form-control" placeholder="••••••••" required></div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Login</button>
+                </form>
+                <span class="toggle-link" id="show-setup-link">First-time admin setup?</span>
+            </div>
+        </div>
+        <div id="setup-view" class="hidden">
+             <div class="login-card">
+                <h1>First-Time Admin Setup</h1><p>Create the first admin account</p>
+                <form id="admin-setup-form">
+                    <div id="setup-error" class="hidden"></div>
+                    <div class="form-group" style="text-align: left;"><label for="setup-email">Admin Email</label><input type="email" id="setup-email" class="form-control" required></div>
+                    <div class="form-group" style="text-align: left;"><label for="setup-password">Admin Password (min 6 chars)</label><input type="password" id="setup-password" class="form-control" minlength="6" required></div>
+                    <div class="form-group" style="text-align: left;"><label for="setup-secret">Admin Secret Key</label><input type="password" id="setup-secret" class="form-control" placeholder="From Firebase config" required></div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Create Admin Account</button>
+                </form>
+                <span class="toggle-link" id="show-login-link">Back to Login</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="admin-layout" class="hidden">
+        <header class="mobile-header">
+            <button class="header-menu-btn" id="admin-menu-btn"><i class="fas fa-bars"></i></button>
+            <h1 id="mobile-page-title">Dashboard</h1>
+            <button id="header-action-btn" class="header-action-btn"></button>
+        </header>
+
+        <div id="admin-sidenav" class="sidenav-left">
+            <div class="sidenav-header">
+                <div class="sidenav-logo">Admin Menu</div>
+                <span class="sidenav-close-btn" id="admin-sidenav-close-btn">×</span>
+            </div>
+            <div class="admin-profile-card" id="admin-profile-card">
+                <img id="admin-profile-img" src="https://i.ibb.co/6yJQC4n/default-profile.png" alt="Admin">
+                <h4 id="admin-profile-name">Admin</h4>
+                <p id="admin-profile-email">admin@example.com</p>
+            </div>
+            <div class="sidenav-links">
+                 <a href="#dashboard"><i class="fas fa-tachometer-alt"></i>Dashboard</a>
+                 <a href="#settings"><i class="fas fa-cog"></i>Settings</a>
+                 <a href="#" id="logout-link"><i class="fas fa-sign-out-alt"></i>Logout</a>
+            </div>
+        </div>
+        <div id="admin-sidenav-overlay" class="sidenav-overlay"></div>
+
+        <main class="main-content">
+            <section id="page-dashboard" class="page dashboard-grid">
+                <!-- Dashboard content remains the same -->
+                 <div class="search-card">
+                    <form id="dashboard-search-form">
+                        <input type="search" id="dashboard-search-input" class="form-control" placeholder=" Search Orders, Users, Products...">
+                    </form>
+                </div>
+                <div id="dashboard-search-results" class="hidden"></div>
+                <div id="dashboard-main-content">
+                    <div class="stat-cards-grid">
+                        <div class="stat-card" id="stat-card-products" data-target-hash="#products"><div class="icon-bg"><i class="fas fa-box-open"></i></div><div><h3>Products</h3><p id="stat-total-products" class="stat-number">0</p></div></div>
+                        <div class="stat-card" id="stat-card-users" data-target-hash="#users"><div class="icon-bg"><i class="fas fa-users"></i></div><div><h3>Users</h3><p id="stat-total-users" class="stat-number">0</p></div></div>
+                        <div class="stat-card" id="stat-card-unread-chats" data-target-hash="#chat"><div class="icon-bg"><i class="fas fa-comments"></i></div><div><h3>Unread Chats</h3><p id="stat-unread-chats" class="stat-number">0</p></div></div>
+                        <div class="stat-card" id="stat-card-unread-messages" data-target-hash="#messages"><div class="icon-bg"><i class="fas fa-envelope"></i></div><div><h3>Unread Msgs</h3><p id="stat-unread-messages" class="stat-number">0</p></div></div>
+                        <div class="stat-card" id="stat-card-total-orders" data-target-hash="#orders" data-target-filter="All"><div class="icon-bg"><i class="fas fa-receipt"></i></div><div><h3>Total Orders</h3><p id="stat-total-orders" class="stat-number">0</p></div></div>
+                        <div class="stat-card" id="stat-card-pending-orders" data-target-hash="#orders" data-target-filter="Pending"><div class="icon-bg"><i class="fas fa-hourglass-half"></i></div><div><h3>Pending</h3><p id="stat-pending-orders" class="stat-number">0</p></div></div>
+                        <div class="stat-card" id="stat-card-processing-orders" data-target-hash="#orders" data-target-filter="Processing"><div class="icon-bg"><i class="fas fa-cogs"></i></div><div><h3>Processing</h3><p id="stat-processing-orders" class="stat-number">0</p></div></div>
+                        <div class="stat-card" id="stat-card-shipped-orders" data-target-hash="#orders" data-target-filter="Shipped"><div class="icon-bg"><i class="fas fa-truck"></i></div><div><h3>Shipped</h3><p id="stat-shipped-orders" class="stat-number">0</p></div></div>
+                        <div class="stat-card" id="stat-card-delivered-orders" data-target-hash="#orders" data-target-filter="Delivered"><div class="icon-bg"><i class="fas fa-check-circle"></i></div><div><h3>Delivered</h3><p id="stat-delivered-orders" class="stat-number">0</p></div></div>
+                        <div class="stat-card" id="stat-card-cancelled-orders" data-target-hash="#orders" data-target-filter="Cancelled"><div class="icon-bg"><i class="fas fa-times-circle"></i></div><div><h3>Cancelled</h3><p id="stat-cancelled-orders" class="stat-number">0</p></div></div>
+                        <div class="stat-card" id="stat-card-out-of-stock" data-target-hash="#products" data-target-filter="Out of Stock"><div class="icon-bg"><i class="fas fa-ban"></i></div><div><h3>Out of Stock</h3><p id="stat-out-of-stock-products" class="stat-number">0</p></div></div>
+                        <div class="stat-card" id="stat-card-admins" data-target-hash="#users" data-target-filter="Admin"><div class="icon-bg"><i class="fas fa-user-shield"></i></div><div><h3>Admins</h3><p id="stat-total-admins" class="stat-number">0</p></div></div>
+                    </div>
+                    <div class="chart-card"><h2>Sales (Last 7 Days)</h2><canvas id="sales-chart"></canvas></div>
+                    <div class="chart-card"><h2>Product Stock Status</h2><canvas id="stock-chart"></canvas></div>
+                </div>
+            </section>
+            
+            <section id="page-products" class="page hidden">
+                <div class="page-header"><h2 id="products-page-header">Total Products: 0</h2></div>
+                <div class="filter-bar" id="products-filter-bar"></div>
+                <div class="feed-container" id="products-feed-container"></div>
+            </section>
+            
+            <section id="page-orders" class="page hidden">
+                <div class="search-card"><form id="order-search-form"><input type="search" id="order-search-input" class="form-control" placeholder="Search by Order ID..."></form></div>
+                <div class="filter-bar" id="orders-filter-bar"></div>
+                <div class="feed-container" id="orders-feed-container"></div>
+            </section>
+
+            <section id="page-users" class="page hidden">
+                <div class="page-header"><h2 id="users-page-header">Total Users: 0</h2></div>
+                <div class="filter-bar" id="user-filter-bar"></div>
+                <div class="search-card"><form id="user-search-form"><input type="search" id="user-search-input" class="form-control" placeholder="Search by Name or Email..."></form></div>
+                <div id="users-feed-container" class="feed-container"></div>
+            </section>
+
+            <section id="page-messages" class="page hidden">
+                <div class="page-header"><h2 id="messages-page-header">Total Messages: 0</h2></div>
+                <div class="feed-container" id="messages-feed-container"></div>
+            </section>
+            
+            <section id="page-chat" class="page hidden">
+                <div class="page-header"><h2 id="chat-page-header">Total Chats: 0</h2></div>
+                <div class="search-card">
+                    <form id="chat-initiate-form"><input type="email" id="chat-initiate-email" class="form-control" placeholder="Find or start chat by email..." required></form>
+                </div>
+                <div class="chat-list-container" id="chat-list-container"></div>
+            </section>
+            
+            <section id="page-settings" class="page hidden" style="display: flex; flex-direction: column; gap: 1rem;">
+                <div class="feed-card">
+                    <h3 style="text-align:center; margin-bottom:1rem;">Admin Profile</h3>
+                    <form id="admin-profile-form">
+                        <div class="form-group"><label for="admin-name-input">Your Name</label><input type="text" id="admin-name-input" class="form-control" required></div>
+                        <div class="form-group"><label for="admin-pfp-url-input">Profile Picture URL</label><input type="url" id="admin-pfp-url-input" class="form-control"></div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%;">Update Profile</button>
+                    </form>
+                </div>
+                <div class="feed-card">
+                    <h3 style="text-align:center; margin-bottom:1rem;">Site Configuration</h3>
+                    <form id="site-config-form">
+                        <!-- MODIFIED: Added Site Name input -->
+                        <div class="form-group">
+                            <label for="site-name-input">Site Name</label>
+                            <input type="text" id="site-name-input" class="form-control" placeholder="The public name of your store" required>
+                        </div>
+                        <div class="form-group"><label for="delivery-fee-input">Delivery Fee (৳)</label><input type="number" id="delivery-fee-input" class="form-control" required></div>
+                        <div class="form-group"><label for="payment-number-input">Payment Number</label><input type="text" id="payment-number-input" class="form-control" required></div>
+                        <div class="form-group"><label for="admin-about-video-url">About Page Video URL</label><input type="url" id="admin-about-video-url" class="form-control" placeholder="Enter Google Drive share link"></div>
+                        <div class="form-group"><label for="admin-about-note">About Page Note</label><textarea id="admin-about-note" class="form-control" rows="3"></textarea></div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%;">Save Changes</button>
+                    </form>
+                </div>
+
+                <!-- Automated Chat Replies Card -->
+                <div class="feed-card">
+                    <h3 style="text-align:center; margin-bottom:1rem;">Automated Chat Replies</h3>
+                    <p style="text-align:center; font-size: 0.9rem; color: var(--secondary-color); margin-top: -1rem; margin-bottom: 1.5rem;">
+                        Use placeholders <strong>[NAME]</strong> and <strong>[ORDERID]</strong>. They will be replaced automatically.
+                    </p>
+                    <form id="auto-reply-form">
+                        <div class="form-group">
+                            <label for="auto-reply-input-1">1. New Order Created</label>
+                            <textarea id="auto-reply-input-1" class="form-control" rows="2" placeholder="e.g., We have received your order [ORDERID] and will start processing it soon!"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="auto-reply-input-2">2. Order Status: Processing</label>
+                            <textarea id="auto-reply-input-2" class="form-control" rows="2" placeholder="e.g., Hi [NAME], your order [ORDERID] is now being processed."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="auto-reply-input-3">3. Order Status: Shipped</label>
+                            <textarea id="auto-reply-input-3" class="form-control" rows="2" placeholder="e.g., Good news! Your order [ORDERID] has been shipped."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="auto-reply-input-4">4. Order Status: Delivered</label>
+                            <textarea id="auto-reply-input-4" class="form-control" rows="2" placeholder="e.g., Your order [ORDERID] has been delivered. Thank you for shopping with us!"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="auto-reply-input-5">5. Order Status: Cancelled</label>
+                            <textarea id="auto-reply-input-5" class="form-control" rows="2" placeholder="e.g., As requested, order [ORDERID] has been cancelled."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%;">Save All Auto-Replies</button>
+                    </form>
+                </div>
+            </section>
+        </main>
+        
+        <div id="bulk-action-bar"><span id="bulk-action-count">0 items selected</span><button id="bulk-delete-btn" class="btn btn-danger">Delete</button></div>
+
+        <nav class="bottom-nav">
+            <a href="#dashboard" class="nav-button active"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a>
+            <a href="#products" class="nav-button"><i class="fas fa-box-open"></i><span>Products</span></a>
+            <a href="#orders" class="nav-button"><i class="fas fa-receipt"></i><span>Orders</span></a>
+            <a href="#users" class="nav-button"><i class="fas fa-users"></i><span>Users</span></a>
+            <a href="#chat" class="nav-button"><i class="fas fa-comments"></i><span>Chat</span></a>
+            <a href="#messages" class="nav-button"><i class="fas fa-envelope"></i><span>Msgs</span></a>
+        </nav>
+    </div>
+
+    <!-- Modals -->
+    <div id="product-modal" class="modal hidden"><div class="modal-content"><span class="modal-close" data-dismiss="modal">×</span><h2 id="modal-title" class="modal-header">Add Product</h2><form id="product-form"><input type="hidden" id="product-id"><div class="form-group"><label for="product-name">Name</label><input type="text" id="product-name" class="form-control" required></div><div class="form-group"><label for="product-desc">Description</label><textarea id="product-desc" class="form-control" required></textarea></div><div class="form-group"><label for="product-price">Price (৳)</label><input type="number" id="product-price" class="form-control" step="0.01" min="0" required></div><div class="form-group"><label for="product-stock">Stock</label><input type="number" id="product-stock" class="form-control" min="0" required></div><div class="form-group"><label for="product-image-url">Image URL</label><input type="url" id="product-image-url" class="form-control" required></div><button type="submit" class="btn btn-primary" style="width: 100%;">Save Product</button></form></div></div>
+    <div id="confirm-modal" class="modal hidden"><div class="modal-content"><h2 id="confirm-modal-title" class="modal-header">Are you sure?</h2><p id="confirm-modal-body"></p><div id="confirm-modal-actions"><button id="confirm-cancel-btn" class="btn btn-secondary">Cancel</button><button id="confirm-action-btn" class="btn btn-danger">Confirm</button></div></div></div>
+    <div id="order-details-modal" class="modal hidden"><div class="modal-content"><span class="modal-close" data-dismiss="modal">×</span><h2 id="order-modal-title" class="modal-header"></h2><div id="order-modal-body"></div></div></div>
+    
+    <div id="user-details-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="modal-close" data-dismiss="modal">×</span>
+            <h2 id="user-modal-title" class="modal-header">User Details</h2>
+            <div id="user-modal-body"></div>
+            <div class="modal-header-actions">
+                <button class="btn btn-primary" id="modal-edit-user-btn" data-uid="">Edit User</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="user-edit-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="modal-close" data-dismiss="modal">×</span>
+            <h2 class="modal-header">Edit User Details</h2>
+            <form id="user-edit-form">
+                <input type="hidden" id="user-edit-uid">
+                <div class="form-group"><label for="user-edit-name">Full Name</label><input type="text" id="user-edit-name" class="form-control"></div>
+                <div class="form-group"><label for="user-edit-email">Email (Cannot be changed)</label><input type="email" id="user-edit-email" class="form-control" disabled></div>
+                <div class="form-group"><label for="user-edit-whatsapp">WhatsApp</label><input type="tel" id="user-edit-whatsapp" class="form-control"></div>
+                <div class="form-group"><label for="user-edit-address">Shipping Address</label><textarea id="user-edit-address" class="form-control"></textarea></div>
+                <div class="form-group"><label for="user-edit-pfp">Profile Picture URL</label><input type="url" id="user-edit-pfp" class="form-control"></div>
+                <hr style="margin: 2rem 0; border: 1px solid var(--border-color);">
+                <div class="form-group"><label for="user-limit-input">Daily Order Limit</label><input type="number" id="user-limit-input" class="form-control" min="0" placeholder="Leave blank for no limit"></div>
+                <div class="form-group"><label for="user-role-select">User Role</label><select id="user-role-select" class="form-control"><option value="Standard">Standard</option><option value="Admin">Admin</option></select></div>
+                <div class="form-group"><label>Premium Status</label><select id="user-premium-select" class="form-control"><option value="false">Standard</option><option value="true">Premium</option></select></div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Save All Changes</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Chat Window -->
+    <div id="chat-window" class="chat-window">
+        <div class="chat-window-header"><button class="back-btn" id="chat-back-btn"><i class="fas fa-arrow-left"></i></button><h3 id="chat-window-title"></h3></div>
+        <div class="chat-window-messages" id="chat-window-messages"></div>
+        <form class="chat-reply-form" id="chat-reply-form"><input type="text" id="chat-reply-input" class="chat-reply-input" placeholder="Type your reply..." autocomplete="off"><button id="chat-reply-btn" type="submit" class="btn"><i class="fas fa-paper-plane"></i></button></form>
+    </div>
+    <div id="toast-container"></div>
+    
+    <script type="module">
+        // --- Firebase Configuration ---
+      const firebaseConfig = {
+  apiKey: "AIzaSyCyWKk0Ca12yc8BpCrCXbtIJCyTW5t60zI",
+  authDomain: "diy-prodect.firebaseapp.com",
+  databaseURL: "https://diy-prodect-default-rtdb.firebaseio.com",
+  projectId: "diy-prodect",
+  storageBucket: "diy-prodect.firebasestorage.app",
+  messagingSenderId: "163743335407",
+  appId: "1:163743335407:web:b2af3ff05cfaa992e7ac1a",
+  measurementId: "G-QNHVD92RNT"
+};
+        
+        // --- Firebase Imports ---
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+        import { getDatabase, ref, set, get, onValue, push, remove, update, query, orderByChild, equalTo, increment } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js";
+
+        // --- Firebase Initialization ---
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const auth = getAuth(app);
+        
+        // --- Global Variables & DOM References ---
+        const D = document;
+        const loginSection = D.getElementById('login-section');
+        const loginView = D.getElementById('login-view');
+        const setupView = D.getElementById('setup-view');
+        const adminLayout = D.getElementById('admin-layout');
+        const pages = D.querySelectorAll('.page');
+        const toastContainer = D.getElementById('toast-container');
+        const headerActionBtn = D.getElementById('header-action-btn');
+        const chatWindow = D.getElementById('chat-window');
+        const loadingOverlay = D.getElementById('loading-overlay');
+        const bulkActionBar = D.getElementById('bulk-action-bar');
+        const adminSidenav = D.getElementById('admin-sidenav');
+        const adminSidenavOverlay = D.getElementById('admin-sidenav-overlay');
+
+        let allOrdersData = {}, allUsersData = {}, allProductsData = {}, allMessagesData = {}, allChatsData = {}, allAutoReplies = {};
+        let currentChatUserId = null, activeChatListener = null, confirmAction = null;
+        let salesChartInstance = null, stockChartInstance = null;
+        let selectedProducts = new Set();
+        let isInitialOrderLoad = true;
+        // --- NEW: Add the notification sound and a flag to control it ---
+        const notificationSound = new Audio('https://cdn.pixabay.com/download/audio/2021/08/04/audio_54992f93d8.mp3');
+        let isInitialChatLoad = true;
+        // --- END NEW ---
+        
+        // --- Utility Functions ---
+        const showLoading = () => loadingOverlay.classList.remove('hidden');
+        const hideLoading = () => loadingOverlay.classList.add('hidden');
+        
+        const showToast = (message, type = 'info', duration = 3000) => {
+            const toast = D.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            toastContainer.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, duration);
+        };
+        
+        const showModal = (modalId) => {
+            const modal = D.getElementById(modalId);
+            if (modal) {
+                modal.classList.remove('hidden');
+                setTimeout(() => modal.classList.add('show'), 10);
+            }
+        };
+
+        const hideModal = (modalId) => {
+            const modal = D.getElementById(modalId);
+            if (modal) {
+                modal.classList.remove('show');
+                setTimeout(() => modal.classList.add('hidden'), 300);
+            }
+        };
+        
+        const showConfirmation = (title, body, onConfirm) => {
+            D.getElementById('confirm-modal-title').textContent = title;
+            D.getElementById('confirm-modal-body').textContent = body;
+            confirmAction = onConfirm;
+            showModal('confirm-modal');
+        };
+
+        // --- Routing ---
+        const router = () => {
+            const hash = window.location.hash || '#dashboard';
+            const pageName = hash.split('/')[0].substring(1);
+            pages.forEach(p => p.classList.add('hidden'));
+            
+            const activePage = D.getElementById(`page-${pageName}`);
+            if (activePage) {
+                activePage.classList.remove('hidden');
+                updatePage(pageName);
+            } else {
+                D.getElementById('page-dashboard').classList.remove('hidden');
+            }
+
+            D.querySelectorAll('.nav-button').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('href').startsWith(`#${pageName}`));
+            });
+
+            const title = pageName.charAt(0).toUpperCase() + pageName.slice(1);
+            D.getElementById('mobile-page-title').textContent = title;
+
+            headerActionBtn.style.display = 'block';
+            headerActionBtn.onclick = null;
+            if (pageName === 'products') {
+                headerActionBtn.innerHTML = '<i class="fas fa-plus"></i>';
+                headerActionBtn.onclick = () => openProductModal();
+            } else if (pageName === 'users') {
+                 headerActionBtn.innerHTML = '<i class="fas fa-sync-alt"></i>';
+                headerActionBtn.onclick = handleResetAllCounts;
+            } else if (pageName === 'messages') {
+                headerActionBtn.innerHTML = '<i class="fas fa-check-double"></i>';
+                headerActionBtn.onclick = handleMarkAllMessagesRead;
+            } else {
+                headerActionBtn.style.display = 'none';
+            }
+            
+            bulkActionBar.classList.remove('show');
+        };
+
+        const updatePage = (pageName) => {
+            const preselectFilter = sessionStorage.getItem('preselectFilter');
+            sessionStorage.removeItem('preselectFilter');
+
+            switch (pageName) {
+                case 'dashboard': renderDashboardCharts(); break;
+                case 'products': renderProductsFeed(preselectFilter || 'All'); break;
+                case 'orders': renderOrdersFeed(preselectFilter || 'All'); break;
+                case 'users': renderUsersFeed('', preselectFilter || 'All'); break;
+                case 'messages': renderMessagesFeed(); break;
+                case 'chat': renderChatList(); break;
+                case 'settings': break;
+                default: D.getElementById('page-dashboard').classList.remove('hidden');
+            }
+        };
+        const renderProductsFeed = (filterType = 'All') => {
+            const container = D.getElementById('products-feed-container');
+            const pageHeader = D.getElementById('products-page-header');
+            const filterBar = D.getElementById('products-filter-bar');
+            container.innerHTML = '';
+            filterBar.innerHTML = ''; 
+            pageHeader.textContent = `Total Products: ${Object.keys(allProductsData).length}`;
+
+            const productFilters = ['All', 'High Stock', 'Low Stock', 'Out of Stock'];
+            const productsArray = Object.values(allProductsData);
+            
+            productFilters.forEach(filter => {
+                let count = 0;
+                switch(filter) {
+                    case 'All': count = productsArray.length; break;
+                    case 'High Stock': count = productsArray.filter(p => p.stock > 10).length; break;
+                    case 'Low Stock': count = productsArray.filter(p => p.stock > 0 && p.stock <= 10).length; break;
+                    case 'Out of Stock': count = productsArray.filter(p => p.stock <= 0).length; break;
+                }
+                const btn = D.createElement('button');
+                btn.className = 'filter-btn';
+                btn.dataset.filter = filter;
+                btn.textContent = `${filter} (${count})`;
+                if (filter === filterType) btn.classList.add('active');
+                filterBar.appendChild(btn);
+            });
+
+            let filteredProducts = Object.entries(allProductsData);
+
+            switch(filterType) {
+                case 'High Stock': filteredProducts = filteredProducts.filter(([id, p]) => p.stock > 10); break;
+                case 'Low Stock': filteredProducts = filteredProducts.filter(([id, p]) => p.stock > 0 && p.stock <= 10); break;
+                case 'Out of Stock': filteredProducts = filteredProducts.filter(([id, p]) => p.stock <= 0); break;
+            }
+            
+            filteredProducts.sort((a, b) => (b[1].createdAt || '').localeCompare(a[1].createdAt || ''));
+
+            if (filteredProducts.length === 0) {
+                container.innerHTML = `<div class="empty-state"><i class="fas fa-box-open"></i><p>No products found for this filter.</p></div>`;
+                return;
+            }
+
+            filteredProducts.forEach(([id, product]) => {
+                const card = D.createElement('div');
+                card.className = 'feed-card';
+                card.innerHTML = `
+                    <div class="product-card-selection">
+                        <input type="checkbox" class="product-checkbox" data-id="${id}">
+                        <div class="product-card-body">
+                            <img src="${product.imageUrl}" alt="${product.name}">
+                            <div style="flex-grow: 1;">
+                                <h3>${product.name}</h3>
+                                <p class="detail-item"><strong>Price:</strong> ৳${product.price}</p>
+                                <p class="detail-item"><strong>Stock:</strong> ${product.stock}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="feed-card-footer">
+                        <button class="btn btn-secondary btn-edit-product" data-id="${id}">Edit</button>
+                        <button class="btn btn-danger btn-delete-product" data-id="${id}">Delete</button>
+                    </div>`;
+                container.appendChild(card);
+            });
+        };
+        const renderUsersFeed = (searchTerm = '', filterType = 'All') => {
+            const container = D.getElementById('users-feed-container');
+            const pageHeader = D.getElementById('users-page-header');
+            const filterBar = D.getElementById('user-filter-bar');
+            container.innerHTML = '';
+            filterBar.innerHTML = '';
+            pageHeader.textContent = `Total Users: ${Object.keys(allUsersData).length}`;
+
+            const userFilters = ['All', 'Premium', 'Standard', 'Admin', 'Disabled'];
+            userFilters.forEach(filter => {
+                let count = 0;
+                const usersArray = Object.values(allUsersData);
+                switch(filter) {
+                    case 'All': count = usersArray.length; break;
+                    case 'Premium': count = usersArray.filter(u => u.profile?.isPremium === true).length; break;
+                    case 'Standard': count = usersArray.filter(u => !u.profile?.isPremium && u.profile?.role !== 'Admin').length; break;
+                    case 'Admin': count = usersArray.filter(u => u.profile?.role === 'Admin').length; break;
+                    case 'Disabled': count = usersArray.filter(u => u.isDisabled === true).length; break;
+                }
+                const btn = D.createElement('button');
+                btn.className = 'filter-btn';
+                btn.dataset.filter = filter;
+                btn.textContent = `${filter} (${count})`;
+                if (filter === filterType) btn.classList.add('active');
+                filterBar.appendChild(btn);
+            });
+
+            let filteredUsers = Object.entries(allUsersData);
+
+            switch(filterType) {
+                case 'Premium': filteredUsers = filteredUsers.filter(([uid, user]) => user.profile?.isPremium === true); break;
+                case 'Standard': filteredUsers = filteredUsers.filter(([uid, user]) => !user.profile?.isPremium && user.profile?.role !== 'Admin'); break;
+                case 'Admin': filteredUsers = filteredUsers.filter(([uid, user]) => user.profile?.role === 'Admin'); break;
+                case 'Disabled': filteredUsers = filteredUsers.filter(([uid, user]) => user.isDisabled === true); break;
+            }
+
+            const lowercasedSearch = searchTerm.toLowerCase();
+            const searchedUsers = filteredUsers.filter(([uid, user]) =>
+                (user.profile?.name || '').toLowerCase().includes(lowercasedSearch) ||
+                (user.profile?.email || '').toLowerCase().includes(lowercasedSearch)
+            );
+
+            if (searchedUsers.length === 0) {
+                container.innerHTML = '<div class="empty-state"><i class="fas fa-user-slash"></i><p>No users found.</p></div>';
+                return;
+            }
+
+            searchedUsers.forEach(([uid, user]) => {
+                const profile = user.profile;
+                const isDisabled = user.isDisabled || false;
+                const card = D.createElement('div');
+                card.className = 'feed-card';
+                card.innerHTML = `
+                    <div class="feed-card-header">
+                        <h3>${profile.name || 'N/A'}</h3>
+                        <div>
+                            ${profile.role === 'Admin' ? '<span class="status-tag" style="background-color:var(--primary-color);">Admin</span>' : ''}
+                            ${profile.isPremium ? '<span class="status-tag" style="background-color:var(--warning-color); margin-left: 5px;">Premium</span>' : ''}
+                        </div>
+                    </div>
+                    <div class="feed-card-body">
+                        <div class="detail-item"><span>Email: <strong>${profile.email}</strong></span></div>
+                        <div class="detail-item"><span>Orders Today: <strong>${profile.todaysOrderCount || 0}</strong></span></div>
+                    </div>
+                    <div class="feed-card-footer">
+                        <button class="btn btn-info btn-view-user" data-uid="${uid}">Details</button>
+                        <button class="btn btn-secondary btn-edit-user" data-uid="${uid}">Settings</button>
+                        <button class="btn ${isDisabled ? 'btn-success' : 'btn-warning'} btn-toggle-status" data-uid="${uid}" data-current-status="${isDisabled}">
+                            ${isDisabled ? 'Enable' : 'Disable'}
+                        </button>
+                        <button class="btn btn-danger btn-delete-user" data-uid="${uid}">Delete</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        };
+        const handleToggleUserStatus = async (uid, currentStatus) => {
+            const newDisabledState = !currentStatus;
+            const action = newDisabledState ? 'disable' : 'enable';
+            showConfirmation(
+                `${action.charAt(0).toUpperCase() + action.slice(1)} User?`,
+                `Are you sure you want to ${action} this user's account?`,
+                async () => {
+                    showLoading();
+                    try {
+                        await update(ref(db, `users/${uid}`), { isDisabled: newDisabledState });
+                        showToast(`User has been ${newDisabledState ? 'disabled' : 'enabled'}.`, 'success');
+                    } catch (error) {
+                        showToast(`Failed to update status: ${error.message}`, 'error');
+                    } finally { hideLoading(); }
+                }
+            );
+        };
+        const handleDeleteUser = (uid) => {
+            const userEmail = allUsersData[uid]?.profile?.email || 'this user';
+            showConfirmation(
+                'Delete User?',
+                `This will permanently delete ${userEmail} and all their associated data (including chats). This cannot be undone.`,
+                async () => {
+                    showLoading();
+                    try {
+                        const updates = {};
+                        updates[`/users/${uid}`] = null;
+                        updates[`/chats/${uid}`] = null; 
+                        await update(ref(db), updates);
+                        showToast('User deleted successfully.', 'success');
+                    } catch (error) {
+                        showToast(`Failed to delete user: ${error.message}`, 'error');
+                    } finally { hideLoading(); }
+                }
+            );
+        };
+        
+        // --- Auto-Chat Functions ---
+        const sendAutoChatMessage = async (userId, orderId, messageKey) => {
+            if (!allAutoReplies[messageKey]) {
+                console.log(`Auto-chat cancelled. Missing message for key: ${messageKey}`);
+                return;
+            }
+
+            let userProfile = allUsersData[userId]?.profile;
+
+            if (!userProfile) {
+                console.log(`User ${userId} not in local cache. Fetching from DB for auto-message.`);
+                try {
+                    const userSnapshot = await get(ref(db, `users/${userId}/profile`));
+                    if (userSnapshot.exists()) {
+                        userProfile = userSnapshot.val();
+                    }
+                } catch (error) {
+                    console.error(`Failed to fetch user profile for auto-message: ${error.message}`);
+                    return; 
+                }
+            }
+            
+            if (!userProfile) {
+                console.log(`Auto-chat cancelled. Could not find profile for user ${userId}.`);
+                return;
+            }
+
+            const userName = userProfile.name || 'Customer';
+            const orderIdentifier = orderId.slice(-6).toUpperCase();
+            let messageTemplate = allAutoReplies[messageKey];
+
+            messageTemplate = messageTemplate.replace(/\[NAME\]/gi, userName).replace(/\[ORDERID\]/gi, orderIdentifier);
+
+            if (!messageTemplate) return;
+
+            const messageData = { sender: "admin", text: messageTemplate, timestamp: new Date().toISOString() };
+
+            try {
+                await push(ref(db, `chats/${userId}/messages`), messageData);
+                await update(ref(db, `chats/${userId}/metadata`), {
+                    lastMessage: messageTemplate,
+                    timestamp: new Date().toISOString(),
+                    adminUnreadCount: 0 
+                });
+                await set(ref(db, `chats/${userId}/metadata/userUnreadCount`), increment(1));
+                console.log(`Auto-message '${messageKey}' sent to user ${userId} for order ${orderId}.`);
+            } catch (error) {
+                console.error("Failed to send auto-chat message:", error);
+            }
+        };
+
+        const loadAllDataListeners = () => {
+            onValue(ref(db, "products"), snapshot => {
+                allProductsData = snapshot.val() ?? {};
+                const pArray = Object.values(allProductsData);
+                D.getElementById("stat-total-products").textContent = pArray.length;
+                D.getElementById("stat-out-of-stock-products").textContent = pArray.filter(p => p.stock <= 0).length;
+                if(window.location.hash.startsWith("#products")) renderProductsFeed(sessionStorage.getItem("preselectFilter") || "All");
+                if(window.location.hash === "#dashboard" || window.location.hash === "") renderDashboardCharts();
+            });
+
+            // --- MODIFICATION: Automation for New Orders is REMOVED ---
+            onValue(ref(db, "orders"), snapshot => {
+                const newOrdersData = snapshot.val() ?? {};
+                
+                // This logic ONLY handles status changes made by the admin.
+                if (!isInitialOrderLoad && Object.keys(allAutoReplies).length > 0) {
+                    Object.keys(newOrdersData).forEach(orderId => {
+                        const newOrder = newOrdersData[orderId];
+                        const oldOrder = allOrdersData[orderId];
+                        const userId = newOrder.userId;
+
+                        if (!userId) return;
+
+                        // Check for status change ONLY.
+                        if (oldOrder && oldOrder.status !== newOrder.status) {
+                            switch (newOrder.status) {
+                                case 'Processing': sendAutoChatMessage(userId, orderId, 'reply2'); break;
+                                case 'Shipped': sendAutoChatMessage(userId, orderId, 'reply3'); break;
+                                case 'Delivered': sendAutoChatMessage(userId, orderId, 'reply4'); break;
+                                case 'Cancelled': sendAutoChatMessage(userId, orderId, 'reply5'); break;
+                            }
+                        }
+                    });
+                }
+                
+                allOrdersData = newOrdersData;
+                isInitialOrderLoad = false;
+
+                // UI Update Logic (remains the same)
+                const ordersArray = Object.values(allOrdersData);
+                D.getElementById("stat-total-orders").textContent = ordersArray.length;
+                D.getElementById("stat-pending-orders").textContent = ordersArray.filter(o => o.status === "Pending").length;
+                D.getElementById("stat-processing-orders").textContent = ordersArray.filter(o => o.status === "Processing").length;
+                D.getElementById("stat-shipped-orders").textContent = ordersArray.filter(o => o.status === "Shipped").length;
+                D.getElementById("stat-delivered-orders").textContent = ordersArray.filter(o => o.status === "Delivered").length;
+                D.getElementById("stat-cancelled-orders").textContent = ordersArray.filter(o => o.status === "Cancelled").length;
+                if(window.location.hash.startsWith("#orders")) renderOrdersFeed(sessionStorage.getItem("preselectFilter") || "All");
+                if(window.location.hash === "#dashboard" || window.location.hash === "") renderDashboardCharts();
+            });
+            // --- END MODIFICATION ---
+
+            onValue(ref(db, "users"), snapshot => {
+                allUsersData = snapshot.val() ?? {};
+                const uArray = Object.values(allUsersData);
+                D.getElementById("stat-total-users").textContent = uArray.length;
+                D.getElementById("stat-total-admins").textContent = uArray.filter(u => u.profile?.role === 'Admin').length;
+                
+                const currentUser = auth.currentUser;
+                if(currentUser && allUsersData[currentUser.uid]?.profile?.role === 'Admin') {
+                    const adminProfile = allUsersData[currentUser.uid].profile;
+                    D.getElementById('admin-profile-img').src = adminProfile.photoURL || 'https://i.ibb.co/6yJQC4n/default-profile.png';
+                    D.getElementById('admin-profile-name').textContent = adminProfile.name || 'Admin';
+                    D.getElementById('admin-profile-email').textContent = adminProfile.email;
+                    D.getElementById('admin-name-input').value = adminProfile.name || '';
+                    D.getElementById('admin-pfp-url-input').value = adminProfile.photoURL || '';
+                }
+
+                if(window.location.hash.startsWith("#users")) renderUsersFeed(D.getElementById("user-search-input")?.value, sessionStorage.getItem("preselectFilter") || "All");
+            });
+
+            onValue(ref(db, "messages"), snapshot => {
+                allMessagesData = snapshot.val() ?? {};
+                D.getElementById("stat-unread-messages").textContent = Object.values(allMessagesData).filter(m => !m.isRead).length;
+                if(window.location.hash === "#messages") renderMessagesFeed();
+            });
+
+            // --- MODIFICATION: Upgraded chat listener for notification sounds ---
+            onValue(ref(db, "chats"), snapshot => {
+                const newChatsData = snapshot.val() ?? {};
+                let unreadCount = 0;
+
+                Object.entries(newChatsData).forEach(([userId, chat]) => {
+                    const newUnread = chat.metadata?.adminUnreadCount || 0;
+                    unreadCount += newUnread;
+
+                    // Check for new incoming message to play sound
+                    if (!isInitialChatLoad) {
+                        const oldChat = allChatsData[userId];
+                        const oldUnread = oldChat?.metadata?.adminUnreadCount || 0;
+                        // If new unread is higher, it means a new message arrived
+                        if (newUnread > oldUnread && !chatWindow.classList.contains('show')) {
+                             notificationSound.play().catch(e => console.log("Sound notification blocked by browser."));
+                        }
+                    }
+                });
+                
+                D.getElementById("stat-unread-chats").textContent = unreadCount;
+                if(window.location.hash.startsWith("#chat")) renderChatList();
+
+                allChatsData = newChatsData; // Update the global state
+                isInitialChatLoad = false; // Mark initial load as complete
+            });
+            // --- END MODIFICATION ---
+
+            onValue(ref(db, "siteConfig"), snapshot => {
+                const config = snapshot.val() ?? {};
+                allAutoReplies = config.autoReplies ?? {};
+                
+                // MODIFIED: Populate Site Name and update Title
+                const siteName = config.siteName || 'RaFim-Store';
+                document.title = `Admin Panel - ${siteName}`;
+                D.getElementById("site-name-input").value = siteName;
+
+                D.getElementById("delivery-fee-input").value = config.deliveryFee ?? "";
+                D.getElementById("payment-number-input").value = config.paymentNumber ?? "";
+                D.getElementById("admin-about-video-url").value = config.aboutVideoUrl ?? "";
+                D.getElementById("admin-about-note").value = config.aboutNote ?? "";
+                 if(D.getElementById('page-settings') && D.getElementById('auto-reply-input-1')) {
+                    D.getElementById("auto-reply-input-1").value = allAutoReplies.reply1 ?? "";
+                    D.getElementById("auto-reply-input-2").value = allAutoReplies.reply2 ?? "";
+                    D.getElementById("auto-reply-input-3").value = allAutoReplies.reply3 ?? "";
+                    D.getElementById("auto-reply-input-4").value = allAutoReplies.reply4 ?? "";
+                    D.getElementById("auto-reply-input-5").value = allAutoReplies.reply5 ?? "";
+                }
+            });
+        };
+        const renderOrdersFeed=(filterType="All", searchTerm = "") => {
+            const container = D.getElementById('orders-feed-container');
+            const filterBar = D.getElementById('orders-filter-bar');
+            container.innerHTML = '';
+            filterBar.innerHTML = '';
+
+            const orderStatuses = ['All', 'Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
+            orderStatuses.forEach(status => {
+                const count = status === 'All' ? Object.keys(allOrdersData).length : Object.values(allOrdersData).filter(o => o.status === status).length;
+                const btn = D.createElement('button');
+                btn.className = 'filter-btn';
+                btn.dataset.filter = status;
+                btn.textContent = `${status} (${count})`;
+                if (status === filterType) btn.classList.add('active');
+                filterBar.appendChild(btn);
+            });
+
+            let filteredOrders = Object.entries(allOrdersData);
+
+            if (filterType !== "All") {
+                filteredOrders = filteredOrders.filter(([id, order]) => order.status === filterType);
+            }
+
+            const lowercasedSearch = searchTerm.toLowerCase();
+            if (lowercasedSearch) {
+                filteredOrders = filteredOrders.filter(([id, order]) => id.toLowerCase().includes(lowercasedSearch));
+            }
+
+            filteredOrders.sort((a, b) => new Date(b[1].createdAt) - new Date(a[1].createdAt));
+            
+            const statusColors={Pending:"var(--warning-color)",Processing:"var(--info-color)",Shipped:"var(--primary-color)",Delivered:"var(--success-color)",Cancelled:"var(--danger-color)"};
+            if(filteredOrders.length===0){
+                container.innerHTML=`<div class="empty-state"><i class="fas fa-receipt"></i><p>No orders found.</p></div>`;
+                return;
+            }
+            filteredOrders.forEach(([id,order])=>{
+                const card=D.createElement("div");
+                card.className=`feed-card ${order.status==="Pending"?"new-order":""}`;
+                card.innerHTML=`
+                    <div class="feed-card-header">
+                        <h3>Order #${id.slice(-6).toUpperCase()}</h3>
+                        <span class="status-tag" style="background-color:${statusColors[order.status]||"var(--secondary-color)"};">${order.status}</span>
+                    </div>
+                    <div class="feed-card-body">
+                        <div class="detail-item"><span>Email: <strong>${order.userEmail}</strong></span></div>
+                        <div class="detail-item"><span>Total: <strong>৳${order.total.toFixed(2)}</strong></span></div>
+                        <select class="form-control order-status-select" data-id="${id}" style="margin-top: 0.5rem;">
+                            <option value="Pending" ${order.status==="Pending"?"selected":""}>Pending</option>
+                            <option value="Processing" ${order.status==="Processing"?"selected":""}>Processing</option>
+                            <option value="Shipped" ${order.status==="Shipped"?"selected":""}>Shipped</option>
+                            <option value="Delivered" ${order.status==="Delivered"?"selected":""}>Delivered</option>
+                            <option value="Cancelled" ${order.status==="Cancelled"?"selected":""}>Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="feed-card-footer">
+                        <button class="btn btn-primary btn-view-order" data-id="${id}">View Details</button>
+                        <button class="btn btn-danger btn-delete-order" data-id="${id}">Delete</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        };
+        const handleDeleteOrder = (orderId) => {
+            showConfirmation(
+                'Delete Order?',
+                `Are you sure you want to permanently delete Order #${orderId.slice(-6).toUpperCase()}? This cannot be undone.`,
+                async () => {
+                    showLoading();
+                    try {
+                        await remove(ref(db, `orders/${orderId}`));
+                        showToast('Order deleted successfully.', 'success');
+                    } catch (error) {
+                        showToast(`Failed to delete order: ${error.message}`, 'error');
+                    } finally { hideLoading(); }
+                }
+            );
+        };
+        const renderMessagesFeed=()=>{const container=D.getElementById("messages-feed-container"),pageHeader=D.getElementById("messages-page-header");container.innerHTML="";pageHeader.textContent=`Total Messages: ${Object.keys(allMessagesData).length}`;const sortedMessages=Object.entries(allMessagesData).sort((a,b)=>new Date(b[1].createdAt)-new Date(a[1].createdAt));if(0===sortedMessages.length)return void(container.innerHTML='<div class="empty-state"><i class="fas fa-envelope-open"></i><p>Inbox is empty.</p></div>');sortedMessages.forEach(([id,message])=>{const card=D.createElement("div");card.className=`feed-card ${message.isRead?"":"unread"}`,card.innerHTML=`<div class="feed-card-header"><h3>${message.name}</h3><small>${new Date(message.createdAt).toLocaleDateString()}</small></div><div class="feed-card-body"><p><strong>Email:</strong> ${message.email}</p><p class="message-content">${message.message}</p></div><div class="feed-card-footer">${message.isRead?"":`<button class="btn btn-success btn-mark-read" data-id="${id}">Mark Read</button>`}<button class="btn btn-danger btn-delete-message" data-id="${id}">Delete</button></div>`,container.appendChild(card)})};
+        const handleDeleteMessage = (messageId) => {
+            showConfirmation(
+                'Delete Message?',
+                `Are you sure you want to permanently delete this message?`,
+                async () => {
+                    showLoading();
+                    try {
+                        await remove(ref(db, `messages/${messageId}`));
+                        showToast('Message deleted successfully.', 'success');
+                    } catch (error) {
+                        showToast(`Failed to delete message: ${error.message}`, 'error');
+                    } finally { hideLoading(); }
+                }
+            );
+        };
+        const handleDynamicClicks = e => {
+            const target = e.target.closest("button");
+            if (target) {
+                const dataset = target.dataset;
+                if (target.matches(".btn-edit-product")) openProductModal(dataset.id);
+                else if (target.matches(".btn-delete-product")) handleDeleteProduct(dataset.id);
+                else if (target.matches(".btn-view-order")) renderOrderDetailsModal(dataset.id);
+                else if (target.matches(".btn-view-user")) renderUserDetailsModal(dataset.uid);
+                else if (target.matches(".btn-edit-user")) openUserEditModal(dataset.uid);
+                else if (target.matches(".btn-mark-read")) handleMarkMessageRead(dataset.id);
+                else if (target.matches(".btn-toggle-status")) handleToggleUserStatus(dataset.uid, dataset.currentStatus === "true");
+                else if (target.matches(".btn-delete-user")) handleDeleteUser(dataset.uid);
+                else if (target.matches(".btn-delete-order")) handleDeleteOrder(dataset.id);
+                else if (target.matches(".btn-delete-message")) handleDeleteMessage(dataset.id);
+                else if (target.matches(".btn-delete-chat")) handleDeleteChat(dataset.userid, e);
+                else if (target.matches("#modal-edit-user-btn")) {
+                    hideModal('user-details-modal');
+                    openUserEditModal(dataset.uid);
+                }
+            }
+            const chatListItem = e.target.closest(".chat-list-item:not(.btn-delete-chat)");
+            if (chatListItem) renderChatMessages(chatListItem.dataset.userId);
+        };
+        
+        const handleAutoReplyFormSubmit = async (e) => {
+            e.preventDefault();
+            showLoading();
+            const replies = {
+                reply1: D.getElementById("auto-reply-input-1").value.trim(),
+                reply2: D.getElementById("auto-reply-input-2").value.trim(),
+                reply3: D.getElementById("auto-reply-input-3").value.trim(),
+                reply4: D.getElementById("auto-reply-input-4").value.trim(),
+                reply5: D.getElementById("auto-reply-input-5").value.trim(),
+            };
+            try {
+                await update(ref(db, "siteConfig/autoReplies"), replies);
+                showToast("Auto-replies saved successfully!", "success");
+            } catch (error) {
+                showToast("Failed to save replies: " + error.message, "error");
+            } finally {
+                hideLoading();
+            }
+        };
+
+        const setupEventListeners=()=>{D.querySelectorAll(".nav-button").forEach(e=>e.addEventListener("click",t=>{t.preventDefault(),window.location.hash=e.getAttribute("href")})),D.querySelectorAll('[data-dismiss="modal"]').forEach(e=>e.addEventListener("click",t=>hideModal(t.target.closest(".modal").id))),D.getElementById("confirm-action-btn").addEventListener("click",()=>{"function"==typeof confirmAction&&confirmAction(),hideModal("confirm-modal")}),D.getElementById("confirm-cancel-btn").addEventListener("click",()=>hideModal("confirm-modal")),(D.getElementById("product-form")&&D.getElementById("product-form").addEventListener("submit",handleProductFormSubmit)),(D.getElementById("user-edit-form")&&D.getElementById("user-edit-form").addEventListener("submit",handleUserEditSubmit)),(D.getElementById("site-config-form")&&D.getElementById("site-config-form").addEventListener("submit",handleSiteConfigUpdate)),(D.getElementById("admin-profile-form")&&D.getElementById("admin-profile-form").addEventListener("submit",handleAdminProfileUpdate)),(D.getElementById("auto-reply-form")&&D.getElementById("auto-reply-form").addEventListener("submit",handleAutoReplyFormSubmit)),D.getElementById("chat-initiate-form").addEventListener("submit",handleChatInitiate),D.getElementById("chat-reply-form").addEventListener("submit",handleAdminReply),D.getElementById("user-search-form").addEventListener("submit",e=>e.preventDefault()),D.getElementById("user-search-input").addEventListener("input",e=>{const t=D.querySelector("#user-filter-bar .filter-btn.active").dataset.filter;renderUsersFeed(e.target.value,t)}),D.getElementById("order-search-form").addEventListener("submit",e=>e.preventDefault()),D.getElementById("order-search-input").addEventListener("input",e=>{const t=D.querySelector("#orders-filter-bar .filter-btn.active").dataset.filter;renderOrdersFeed(t,e.target.value)}),D.getElementById("bulk-delete-btn").addEventListener("click",handleBulkDelete),D.getElementById("chat-back-btn").addEventListener("click",()=>{chatWindow.classList.remove("show"),activeChatListener&&(activeChatListener(),activeChatListener=null)}),D.getElementById("admin-menu-btn").addEventListener("click",openAdminSidenav),D.getElementById("admin-sidenav-close-btn").addEventListener("click",closeAdminSidenav),D.getElementById("admin-sidenav-overlay").addEventListener("click",closeAdminSidenav),D.getElementById("logout-link").addEventListener("click",handleLogout),D.body.addEventListener("click",handleDynamicClicks),D.body.addEventListener("change",e=>{if(e.target.matches(".order-status-select"))handleOrderStatusChange(e.target.dataset.id,e.target.value);if(e.target.matches(".product-checkbox"))handleProductSelectionChange(e.target.dataset.id,e.target.checked)}),D.getElementById("orders-filter-bar").addEventListener("click",e=>{if(e.target.matches(".filter-btn")){const t=D.getElementById("order-search-input").value;renderOrdersFeed(e.target.dataset.filter,t)}}),D.getElementById("user-filter-bar").addEventListener("click",e=>{if(e.target.matches(".filter-btn")){const t=D.getElementById("user-search-input").value;renderUsersFeed(t,e.target.dataset.filter)}}),D.getElementById("products-filter-bar").addEventListener("click",e=>{if(e.target.matches(".filter-btn"))renderProductsFeed(e.target.dataset.filter)}),D.querySelector(".stat-cards-grid").addEventListener("click",e=>{const t=e.target.closest(".stat-card");if(t&&t.dataset.targetHash){const o=t.dataset.targetFilter;o&&sessionStorage.setItem("preselectFilter",o),window.location.hash=t.dataset.targetHash}}),D.getElementById("dashboard-search-form").addEventListener("submit",e=>e.preventDefault()),D.getElementById("dashboard-search-input").addEventListener("input",e=>handleDashboardSearch(e.target.value))};
+        const handleAdminSetup=async e=>{e.preventDefault(),showLoading();const t=D.getElementById("setup-email").value,o=D.getElementById("setup-password").value,n=D.getElementById("setup-secret").value,d=D.getElementById("setup-error");d.classList.add("hidden");try{const e=ref(db,"siteConfig/adminSecretKey"),l=await get(e);if(!l.exists()||l.val()!==n)return d.textContent="Invalid Admin Secret Key.",d.classList.remove("hidden"),void hideLoading();const s=await createUserWithEmailAndPassword(auth,t,o),i=s.user;await set(ref(db,`users/${i.uid}/profile`),{email:i.email,name:"Admin",role:"Admin",createdAt:(new Date).toISOString()}),showToast("Admin account created successfully!","success")}catch(e){d.textContent=e.message,d.classList.remove("hidden")}finally{hideLoading()}};
+        const handleLogin=async e=>{e.preventDefault(),showLoading();const t=D.getElementById("login-email").value,o=D.getElementById("login-password").value,n=D.getElementById("login-error");n.classList.add("hidden");try{await signInWithEmailAndPassword(auth,t,o)}catch(e){n.textContent="Invalid email or password.",n.classList.remove("hidden")}finally{hideLoading()}};
+        const handleLogout=()=>{showConfirmation("Logout?","Are you sure you want to log out?",async()=>{await signOut(auth),sessionStorage.removeItem("isAdminLoggedIn"),window.location.hash="",window.location.reload()})};
+        
+        // MODIFIED: handleSiteConfigUpdate function
+        const handleSiteConfigUpdate = async (e) => {
+            e.preventDefault();
+            showLoading();
+            const siteName = D.getElementById('site-name-input').value.trim(); // Get site name
+            const deliveryFee = Number(D.getElementById("delivery-fee-input").value);
+            const paymentNumber = D.getElementById("payment-number-input").value.trim();
+            const aboutVideoUrl = D.getElementById("admin-about-video-url").value.trim();
+            const aboutNote = D.getElementById("admin-about-note").value.trim();
+            
+            if (siteName === "") {
+                showToast("Site Name cannot be empty.", "error");
+                hideLoading();
+                return;
+            }
+            if (isNaN(deliveryFee) || deliveryFee < 0) {
+                showToast("Please enter a valid, non-negative fee.", "error");
+                hideLoading();
+                return;
+            }
+            if (!paymentNumber) {
+                showToast("Payment number cannot be empty.", "error");
+                hideLoading();
+                return;
+            }
+
+            try {
+                await update(ref(db, "siteConfig"), {
+                    siteName: siteName, // Save site name
+                    deliveryFee: deliveryFee,
+                    paymentNumber: paymentNumber,
+                    aboutVideoUrl: aboutVideoUrl,
+                    aboutNote: aboutNote
+                });
+                showToast("Config updated!", "success");
+            } catch (error) {
+                showToast(`Failed: ${error.message}`, "error");
+            } finally {
+                hideLoading();
+            }
+        };
+
+        const openProductModal=e=>{const t=D.getElementById("product-form");t.reset(),D.getElementById("product-id").value=e||"";const o=D.getElementById("modal-title");e&&allProductsData[e]?(o.textContent="Edit Product",D.getElementById("product-name").value=allProductsData[e].name||"",D.getElementById("product-desc").value=allProductsData[e].description||"",D.getElementById("product-price").value=allProductsData[e].price||0,D.getElementById("product-stock").value=allProductsData[e].stock||0,D.getElementById("product-image-url").value=allProductsData[e].imageUrl||""):o.textContent="Add New Product",showModal("product-modal")},handleProductFormSubmit=async e=>{e.preventDefault(),showLoading();const t=D.getElementById("product-id").value,o={name:D.getElementById("product-name").value.trim(),description:D.getElementById("product-desc").value.trim(),price:parseFloat(D.getElementById("product-price").value),stock:parseInt(D.getElementById("product-stock").value),imageUrl:D.getElementById("product-image-url").value.trim()};try{t?(await update(ref(db,`products/${t}`),o),showToast("Product updated!","success")):(o.createdAt=(new Date).toISOString(),await push(ref(db,"products"),o),showToast("Product added!","success")),hideModal("product-modal")}catch(e){showToast("Operation failed: "+e.message,"error")}finally{hideLoading()}},handleDeleteProduct=e=>{showConfirmation("Delete Product?","This action cannot be undone.",async()=>{showLoading();try{await remove(ref(db,`products/${e}`)),showToast("Product deleted.","success")}catch(e){showToast("Deletion failed: "+e.message,"error")}finally{hideLoading()}})},renderOrderDetailsModal=e=>{const t=allOrdersData[e];if(!t)return;D.getElementById("order-modal-title").textContent=`Order #${e.slice(-6).toUpperCase()}`;const o=Object.values(t.items??{}).map(e=>`<li><span>${e.name} (x${e.quantity})</span><span>৳${(e.price*e.quantity).toFixed(2)}</span></li>`).join("");D.getElementById("order-modal-body").innerHTML=`<p><strong>Customer:</strong> ${t.userEmail}</p><p><strong>Date:</strong> ${new Date(t.createdAt).toLocaleString()}</p><h4>Items (Total: ৳${(t.total||0).toFixed(2)})</h4><ul>${o}</ul>${t.shippingAddress?`<h4>Shipping Address</h4><p class="message-content">${t.shippingAddress}</p>`:""}${t.payoutNumber?`<h4>Paid From</h4><p style="font-weight: bold; color: var(--primary-color);">${t.payoutNumber}</p>`:""}`,showModal("order-details-modal")},handleOrderStatusChange=async(e,t)=>{showLoading();try{await update(ref(db,`orders/${e}`),{status:t}),showToast(`Order status updated to ${t}.`,"success")}catch(e){showToast("Status update failed: "+e.message,"error")}finally{hideLoading()}};
+        
+        const renderUserDetailsModal = uid => {
+            const user = allUsersData[uid];
+            if (!user || !user.profile) {
+                showToast("Could not load user data.", "error");
+                return;
+            }
+            const profile = user.profile;
+            const orders = Object.values(allOrdersData).filter(o => o.userId === uid);
+            const delivered = orders.filter(o => o.status === "Delivered").length;
+            const cancelled = orders.filter(o => o.status === "Cancelled").length;
+            
+            D.getElementById("user-modal-title").textContent = profile.name || "User Details";
+            D.getElementById("user-modal-body").innerHTML = `
+                <ul>
+                    <li><span>Email</span><strong>${profile.email || "N/A"}</strong></li>
+                    <li><span>WhatsApp</span><strong>${profile.whatsapp || "N/A"}</strong></li>
+                    <li><span>Role</span><strong>${profile.role || "Standard"}</strong></li>
+                    <li><span>Premium</span><strong>${profile.isPremium ? "Yes" : "No"}</strong></li>
+                    <li><span>Daily Limit</span><strong>${profile.dailyOrderLimit ?? "None"}</strong></li>
+                    <li><span>Orders Today</span><strong>${profile.todaysOrderCount || 0}</strong></li>
+                    <li><span>Total Orders</span><strong>${orders.length}</strong></li>
+                    <li><span>Delivered</span><strong>${delivered}</strong></li>
+                    <li><span>Cancelled</span><strong>${cancelled}</strong></li>
+                    <li><span>Member Since</span><strong>${profile.createdAt ? new Date(profile.createdAt).toLocaleDateString() : "N/A"}</strong></li>
+                </ul>
+                <h4>Shipping Address</h4>
+                <p class="message-content">${profile.address || "Not set."}</p>`;
+            D.getElementById('modal-edit-user-btn').dataset.uid = uid;
+            showModal("user-details-modal");
+        };
+        const handleResetAllCounts=()=>{showConfirmation("Reset All Daily Counts?","This will set \"Today's Orders\" to 0 for every user.",async()=>{showLoading();try{const e={};Object.keys(allUsersData).forEach(t=>{e[`/users/${t}/profile/todaysOrderCount`]=0}),await update(ref(db),e),showToast("All counts have been reset.","success")}catch(e){showToast("Failed to reset counts: "+e.message,"error")}finally{hideLoading()}})};
+        
+        const openUserEditModal = (uid) => {
+            const user = allUsersData[uid]?.profile;
+            if (!user) {
+                showToast("Cannot load user settings. Profile missing.", "error");
+                return;
+            }
+            D.getElementById("user-edit-uid").value = uid;
+            D.getElementById("user-edit-name").value = user.name || "";
+            D.getElementById("user-edit-email").value = user.email || "";
+            D.getElementById("user-edit-whatsapp").value = user.whatsapp || "";
+            D.getElementById("user-edit-address").value = user.address || "";
+            D.getElementById("user-edit-pfp").value = user.photoURL || "";
+            D.getElementById("user-limit-input").value = user.dailyOrderLimit ?? "";
+            D.getElementById("user-premium-select").value = user.isPremium === true ? "true" : "false";
+            D.getElementById("user-role-select").value = user.role || "Standard";
+            showModal("user-edit-modal");
+        };
+
+        const handleUserEditSubmit = async (e) => {
+            e.preventDefault();
+            showLoading();
+            const uid = D.getElementById("user-edit-uid").value;
+            const dailyOrderLimit = D.getElementById("user-limit-input").value;
+
+            const updatedProfile = {
+                name: D.getElementById("user-edit-name").value.trim(),
+                whatsapp: D.getElementById("user-edit-whatsapp").value.trim(),
+                address: D.getElementById("user-edit-address").value.trim(),
+                photoURL: D.getElementById("user-edit-pfp").value.trim(),
+                dailyOrderLimit: dailyOrderLimit ? parseInt(dailyOrderLimit, 10) : null,
+                isPremium: D.getElementById("user-premium-select").value === "true",
+                role: D.getElementById("user-role-select").value,
+            };
+
+            try {
+                await update(ref(db, `users/${uid}/profile`), updatedProfile);
+                showToast("User details updated successfully.", "success");
+                hideModal("user-edit-modal");
+            } catch (error) {
+                showToast("Failed to update user: " + error.message, "error");
+            } finally {
+                hideLoading();
+            }
+        };
+
+        const handleAdminProfileUpdate = async (e) => {
+            e.preventDefault();
+            showLoading();
+            const currentUser = auth.currentUser;
+            if (!currentUser) {
+                hideLoading();
+                return;
+            }
+            const updatedProfile = {
+                name: D.getElementById("admin-name-input").value.trim(),
+                photoURL: D.getElementById("admin-pfp-url-input").value.trim(),
+            };
+            try {
+                await update(ref(db, `users/${currentUser.uid}/profile`), updatedProfile);
+                showToast("Your profile has been updated.", "success");
+            } catch (error) {
+                showToast("Failed to update profile: " + error.message, "error");
+            } finally {
+                hideLoading();
+            }
+        };
+        const handleMarkMessageRead=async e=>{showLoading();try{await update(ref(db,`messages/${e}`),{isRead:!0}),showToast("Message marked as read.","success")}catch(e){showToast("Operation failed: "+e.message,"error")}finally{hideLoading()}},handleMarkAllMessagesRead=()=>{showConfirmation("Mark All Read?","Are you sure you want to mark all messages as read?",async()=>{showLoading();const e={};let t=0;for(const o in allMessagesData)allMessagesData[o].isRead||(e[`/messages/${o}/isRead`]=!0,t++);if(0===t)return showToast("No unread messages to mark.","info"),void hideLoading();try{await update(ref(db),e),showToast("All messages marked as read.","success")}catch(e){showToast("Failed to update messages: "+e.message,"error")}finally{hideLoading()}})},generateAvatar=e=>{const t=(e||"U").charAt(0).toUpperCase(),o=(t.charCodeAt(0)-65)%5*60+195;return`<div class="chat-avatar" style="background-color: hsl(${o}, 50%, 50%);">${t}</div>`},formatTimestamp=e=>{const t=new Date(e);return new Date-t<864e5?t.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):t.toLocaleDateString([],{month:"short",day:"numeric"})},renderChatList=()=>{const e=D.getElementById("chat-list-container"), pageHeader = D.getElementById('chat-page-header');e.innerHTML="";pageHeader.textContent=`Total Chats: ${Object.keys(allChatsData).length}`;const t=Object.entries(allChatsData).map(([e,t])=>({userId:e,...t.metadata??{}})).sort((e,t)=>new Date(t.timestamp)-new Date(e.timestamp));if(0===t.length)return void(e.innerHTML='<div class="empty-state"><i class="fas fa-comments"></i><p>No active conversations.</p></div>');t.forEach(t=>{const o=D.createElement("div");o.className="chat-list-item",o.dataset.userId=t.userId,o.innerHTML=`<button class="btn-delete-chat" data-userid="${t.userId}"><i class="fas fa-trash-alt"></i></button>${generateAvatar(t.userEmail)}<div class="chat-info"><strong>${t.userEmail||"Unknown User"}</strong><p>${t.lastMessage||"No messages yet"}</p></div><div class="chat-timestamp">${formatTimestamp(t.timestamp)}</div>${(t.adminUnreadCount||0)>0?`<span class="chat-unread-badge">${t.adminUnreadCount}</span>`:""}`,e.appendChild(o)})},handleChatInitiate=async e=>{e.preventDefault();const t=D.getElementById("chat-initiate-email").value.trim().toLowerCase();if(!t)return;showLoading();const o=ref(db,"users"),n=query(o,orderByChild("profile/email"),equalTo(t)),d=await get(n);if(hideLoading(),!d.exists())return void showToast("User with this email not found.","error");let l;d.forEach(e=>{l=e.key}),D.getElementById("chat-initiate-email").value="",renderChatMessages(l)},renderChatMessages=e=>{currentChatUserId=e,set(ref(db,`chats/${e}/metadata/adminUnreadCount`),0),chatWindow.classList.add("show"),D.getElementById("chat-window-title").textContent=allUsersData[e]?.profile?.email||"Chat",activeChatListener&&(activeChatListener(),activeChatListener=null);const t=ref(db,`chats/${e}/messages`),o=D.getElementById("chat-window-messages");activeChatListener=onValue(t,e=>{o.innerHTML="",e.exists()?e.forEach(e=>{const t=e.val();o.innerHTML+=`<div class="chat-message-wrapper ${"admin"===t.sender?"admin":"user"}"><div class="chat-message ${t.sender}">${t.text}</div><div class="chat-message-time">${formatTimestamp(t.timestamp)}</div></div>`}):o.innerHTML='<div class="empty-state" style="padding: 1rem;"><p>Send a message to start.</p></div>',o.scrollTop=o.scrollHeight})},handleAdminReply=async e=>{e.preventDefault();const t=D.getElementById("chat-reply-input"),o=t.value.trim();if(!o||!currentChatUserId)return;t.value="";const n={sender:"admin",text:o,timestamp:(new Date).toISOString()};try{await push(ref(db,`chats/${currentChatUserId}/messages`),n),await update(ref(db,`chats/${currentChatUserId}/metadata`),{lastMessage:o,timestamp:(new Date).toISOString()}),await set(ref(db,`chats/${currentChatUserId}/metadata/userUnreadCount`),increment(1))}catch(e){showToast("Could not send message: "+e.message,"error"),t.value=o}};
+        const handleDeleteChat = (userId, event) => {
+            event.stopPropagation(); 
+            const userEmail = allUsersData[userId]?.profile?.email || 'this user';
+            showConfirmation(
+                'Delete Chat?',
+                `Are you sure you want to delete the entire chat history with ${userEmail}?`,
+                async () => {
+                    showLoading();
+                    try {
+                        await remove(ref(db, `chats/${userId}`));
+                        showToast('Chat history deleted.', 'success');
+                    } catch (error) {
+                        showToast(`Failed to delete chat: ${error.message}`, 'error');
+                    } finally { hideLoading(); }
+                }
+            );
+        };
+        const handleProductSelectionChange=(e,t)=>{t?selectedProducts.add(e):selectedProducts.delete(e),renderBulkActionBar()},renderBulkActionBar=()=>{const e=selectedProducts.size;e>0?(D.getElementById("bulk-action-count").textContent=`${e} item${e>1?"s":""} selected`,bulkActionBar.classList.add("show")):bulkActionBar.classList.remove("show")},handleBulkDelete=()=>{const e=selectedProducts.size;0!==e&&showConfirmation(`Delete ${e} Products?`,"This action cannot be undone.",async()=>{showLoading();const t={};selectedProducts.forEach(e=>{t[`/products/${e}`]=null});try{await update(ref(db),t),showToast(`${e} products deleted successfully.`,"success"),selectedProducts.clear(),renderBulkActionBar()}catch(e){showToast("Bulk delete failed: "+e.message,"error")}finally{hideLoading()}})},renderDashboardCharts=()=>{const e=D.getElementById("sales-chart").getContext("2d"),t={labels:[],datasets:[{label:"Sales",data:[],backgroundColor:"rgba(74, 105, 189, 0.6)",borderColor:"rgba(74, 105, 189, 1)",borderWidth:1}]},o={};for(let e=6;e>=0;e--){const n=new Date;n.setDate(n.getDate()-e);const d=n.toLocaleDateString("en-US",{month:"short",day:"numeric"});t.labels.push(d),o[d]=0}Object.values(allOrdersData).forEach(e=>{const t=(new Date(e.createdAt)).toLocaleDateString("en-US",{month:"short",day:"numeric"});o.hasOwnProperty(t)&&(o[t]+=e.total)}),t.datasets[0].data=Object.values(o),salesChartInstance&&salesChartInstance.destroy(),salesChartInstance=new Chart(e,{type:"bar",data:t,options:{responsive:!0,scales:{y:{beginAtZero:!0}}}});const n=D.getElementById("stock-chart").getContext("2d"),d={high:0,low:0,out:0};Object.values(allProductsData).forEach(e=>{e.stock<=0?d.out++:e.stock<=10?d.low++:d.high++});const l={labels:["High Stock (>10)","Low Stock (1-10)","Out of Stock"],datasets:[{data:[d.high,d.low,d.out],backgroundColor:["#2ecc71","#f39c12","#e74c3c"]}]};stockChartInstance&&stockChartInstance.destroy(),stockChartInstance=new Chart(n,{type:"doughnut",data:l,options:{responsive:!0,cutout:"60%"}})},openAdminSidenav=()=>{adminSidenav.classList.add("open"),adminSidenavOverlay.classList.add("show")},closeAdminSidenav=()=>{adminSidenav.classList.remove("open"),adminSidenavOverlay.classList.remove("show")};
+        const handleDashboardSearch = (term) => {
+            const searchTerm = term.toLowerCase().trim();
+            const resultsContainer = D.getElementById('dashboard-search-results');
+            const mainContent = D.getElementById('dashboard-main-content');
+
+            if (!searchTerm) {
+                resultsContainer.innerHTML = '';
+                resultsContainer.classList.add('hidden');
+                mainContent.classList.remove('hidden');
+                return;
+            }
+
+            mainContent.classList.add('hidden');
+            resultsContainer.classList.remove('hidden');
+            resultsContainer.innerHTML = '';
+
+            let resultsFound = 0;
+
+            Object.entries(allOrdersData).forEach(([id, order]) => {
+                if (id.toLowerCase().includes(searchTerm)) {
+                    resultsFound++;
+                    const card = D.createElement('div');
+                    card.className = 'search-result-card';
+                    card.onclick = () => renderOrderDetailsModal(id);
+                    card.innerHTML = `
+                        <div class="search-result-header">
+                            <strong>Order #${id.slice(-6).toUpperCase()}</strong>
+                            <span class="search-result-type" style="background:var(--primary-color);">Order</span>
+                        </div>
+                        <p class="search-result-details">Status: ${order.status} | Total: ৳${order.total.toFixed(2)}</p>
+                    `;
+                    resultsContainer.appendChild(card);
+                }
+            });
+
+            Object.entries(allUsersData).forEach(([uid, user]) => {
+                if ((user.profile?.name || '').toLowerCase().includes(searchTerm) || (user.profile?.email || '').toLowerCase().includes(searchTerm)) {
+                    resultsFound++;
+                    const card = D.createElement('div');
+                    card.className = 'search-result-card';
+                    card.onclick = () => renderUserDetailsModal(uid);
+                    card.innerHTML = `
+                        <div class="search-result-header">
+                            <strong>${user.profile.name || 'N/A'}</strong>
+                            <span class="search-result-type" style="background:#9b59b6;">User</span>
+                        </div>
+                        <p class="search-result-details">${user.profile.email}</p>
+                    `;
+                    resultsContainer.appendChild(card);
+                }
+            });
+
+            Object.entries(allProductsData).forEach(([id, product]) => {
+                if (product.name.toLowerCase().includes(searchTerm)) {
+                    resultsFound++;
+                    const card = D.createElement('div');
+                    card.className = 'search-result-card';
+                    card.onclick = () => openProductModal(id);
+                    card.innerHTML = `
+                        <div class="search-result-header">
+                            <strong>${product.name}</strong>
+                            <span class="search-result-type" style="background:var(--info-color);">Product</span>
+                        </div>
+                        <p class="search-result-details">Price: ৳${product.price} | Stock: ${product.stock}</p>
+                    `;
+                    resultsContainer.appendChild(card);
+                }
+            });
+
+            if (resultsFound === 0) {
+                resultsContainer.innerHTML = `<div class="empty-state" style="padding: 2rem 1rem;"><i class="fas fa-search"></i><p>No results found for "${term}"</p></div>`;
+            }
+        };
+
+        // --- App Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    const userProfileRef = ref(db, `users/${user.uid}/profile`);
+                    const snapshot = await get(userProfileRef);
+                    if (snapshot.exists() && snapshot.val().role === 'Admin') {
+                        loginSection.classList.add('hidden');
+                        adminLayout.classList.remove('hidden');
+                        loadAllDataListeners();
+                        setupEventListeners();
+                        window.addEventListener('hashchange', router);
+                        router(); 
+                    } else {
+                        await signOut(auth);
+                    }
+                } else {
+                    loginSection.classList.remove('hidden');
+                    adminLayout.classList.add('hidden');
+                    D.getElementById('login-form').addEventListener('submit', handleLogin);
+                    D.getElementById('admin-setup-form').addEventListener('submit', handleAdminSetup);
+                    D.getElementById('show-setup-link').addEventListener('click', () => {
+                        loginView.classList.add('hidden');
+                        setupView.classList.remove('hidden');
+                    });
+                    D.getElementById('show-login-link').addEventListener('click', () => {
+                        setupView.classList.add('hidden');
+                        loginView.classList.remove('hidden');
+                    });
+                }
+            });
+        });
+
+    </script>
+  
+    <!-- Right-click and developer tools disable script -->
+    <script>
+        document.addEventListener("contextmenu", function(e) {
+            e.preventDefault();
+        });
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "F12" || (e.ctrlKey && e.shiftKey && (e.key === "I" || e.key === "J" || e.key === "C")) || (e.ctrlKey && e.key === "U")) {
+                e.preventDefault();
+            }
+        });
+    </script>
+  
+</body>
+</html>
